@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Compass & Level</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #000000;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 22px 12px;
+    }
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .tab {
+      font-size: 30px;
+      font-weight: 500;
+      color: #666666;
+      background: none;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      padding-bottom: 8px;
+      transition: color 0.2s;
+    }
+    .tab.active {
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      border-radius: 2px;
+      background: #e55b52;
+    }
+    .settings-btn {
+      background: none;
+      border: none;
+      color: #d1d5db;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Location Banner */
+    .loc-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1f1f1f;
+      padding: 12px 22px;
+      color: #a3a3a3;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .loc-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .loc-info-icon {
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid #a3a3a3;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    /* Main Content Views */
+    .view {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 16px 28px;
+    }
+    .view.active {
+      display: flex;
+    }
+
+    /* Compass Dial Area */
+    .dial-wrap {
+      position: relative;
+      width: min(86vw, 340px);
+      height: min(86vw, 340px);
+      flex-shrink: 0;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: auto 0;
+    }
+    svg.compass-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #rotating-dial {
+      transform-origin: 180px 180px;
+      transition: transform 0.08s linear;
+    }
+    /* Fixed Top Lubber Marker */
+    .lubber-line {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2.5px;
+      height: 26px;
+      background: #e55b52;
+      border-radius: 2px;
+      z-index: 4;
+    }
+    /* Center Hub */
+    .center-hub {
+      position: absolute;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #262626, #111111);
+      border: 4px solid #3a3a3a;
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.08), 0 0 0 2px #0a0a0a;
+      z-index: 3;
+      cursor: pointer;
+    }
+
+    /* Heading Readout */
+    .heading-readout {
+      font-size: 46px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      margin: 12px 0 24px;
+    }
+    .heading-readout .dir-letter {
+      margin-right: 4px;
+    }
+
+    /* Bottom GPS Stats */
+    .stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+      gap: 8px;
+      padding-bottom: 6px;
+    }
+    .stat-label {
+      color: #a3a3a3;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .stat-val {
+      color: #d4d4d4;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .pin-icon {
+      width: 13px;
+      height: 13px;
+      fill: #666666;
+      flex-shrink: 0;
+    }
+
+    /* Level View */
+    .level-circle {
+      position: relative;
+      width: min(76vw, 290px);
+      height: min(76vw, 290px);
+      border-radius: 50%;
+      border: 2px solid #333333;
+      background: radial-gradient(circle, #141414 0%, #050505 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: auto 0;
+    }
+    .level-inner-ring {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1.5px solid #444444;
+    }
+    .level-cross-h, .level-cross-v {
+      position: absolute;
+      background: #262626;
+    }
+    .level-cross-h { width: 100%; height: 1px; }
+    .level-cross-v { height: 100%; width: 1px; }
+    .level-bubble {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(229, 91, 82, 0.85);
+      box-shadow: 0 0 18px rgba(229, 91, 82, 0.45);
+      transition: transform 0.08s linear, background 0.15s;
+    }
+    .level-bubble.flat {
+      background: rgba(34, 197, 94, 0.9);
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.5);
+    }
+    .level-readout {
+      font-size: 42px;
+      font-weight: 500;
+      margin-bottom: 24px;
+    }
+
+    /* Start / Permission Overlay Button */
+    .start-pill {
+      background: #e55b52;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .start-pill.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Tabs -->
+  <div class="header">
+    <div class="tabs">
+      <button class="tab active" id="tab-compass">Compass</button>
+      <button class="tab" id="tab-level">Level</button>
+    </div>
+    <button class="settings-btn" id="calibBtn" title="Calibrate / Enable Sensors">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+        <polygon points="12 2 20 6.5 20 17.5 12 22 4 17.5 4 6.5 12 2"></polygon>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Location Status Bar -->
+  <div class="loc-bar" id="locBar">
+    <div class="loc-left">
+      <span class="loc-info-icon">i</span>
+      <span id="locText">Current location unavailable</span>
+    </div>
+    <span>&#8250;</span>
+  </div>
+
+  <!-- Compass View -->
+  <div class="view active" id="view-compass">
+    <div class="dial-wrap">
+      <div class="lubber-line"></div>
+      <div class="center-hub" id="centerHub" title="Tap to start sensors"></div>
+
+      <svg class="compass-svg" viewBox="0 0 360 360" id="compassSvg">
+        <g id="rotating-dial">
+          <g id="ticks-group"></g>
+          <g id="labels-group"></g>
+        </g>
+      </svg>
+    </div>
+
+    <button class="start-pill" id="startBtn">Enable Compass Sensor</button>
+
+    <div class="heading-readout" id="headingReadout">
+      <span class="dir-letter" id="dirLetter">N</span><span id="degNum">0</span>°
+    </div>
+
+    <div class="stats">
+      <div>
+        <div class="stat-label">Latitude</div>
+        <div class="stat-val">
+          <svg class="pin-icon" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+          <span id="latVal">--</span>
+        </div>
+      </div>
+      <div>
+        <div class="stat-label">Longitude</div>
+        <div class="stat-val">
+          <svg class="pin-icon" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+          <span id="lonVal">--</span>
+        </div>
+      </div>
+      <div>
+        <div class="stat-label">Altitude</div>
+        <div class="stat-val">
+          <svg class="pin-icon" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+          <span id="altVal">--</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level View -->
+  <div class="view" id="view-level">
+    <div class="level-circle">
+      <div class="level-cross-h"></div>
+      <div class="level-cross-v"></div>
+      <div class="level-inner-ring"></div>
+      <div class="level-bubble" id="levelBubble"></div>
+    </div>
+    <div class="level-readout" id="levelReadout">0°</div>
+  </div>
+
+  <script>
+    const CX = 180, CY = 180;
+    const ticksGroup = document.getElementById("ticks-group");
+    const labelsGroup = document.getElementById("labels-group");
+    const rotatingDial = document.getElementById("rotating-dial");
+    const dirLetter = document.getElementById("dirLetter");
+    const degNum = document.getElementById("degNum");
+    const startBtn = document.getElementById("startBtn");
+    const locBar = document.getElementById("locBar");
+    const locText = document.getElementById("locText");
+    const latVal = document.getElementById("latVal");
+    const lonVal = document.getElementById("lonVal");
+    const altVal = document.getElementById("altVal");
+    const levelBubble = document.getElementById("levelBubble");
+    const levelReadout = document.getElementById("levelReadout");
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const tickElements = [];
+
+    // 1. Generate 180 fine ticks (every 2 degrees)
+    for (let deg = 0; deg < 360; deg += 2) {
+      const isMajor = deg % 30 === 0;
+      const isMid = deg % 10 === 0;
+      const outerR = 160;
+      const innerR = isMajor ? 144 : isMid ? 149 : 152;
+      const rad = (deg - 90) * Math.PI / 180;
+
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", CX + innerR * Math.cos(rad));
+      line.setAttribute("y1", CY + innerR * Math.sin(rad));
+      line.setAttribute("x2", CX + outerR * Math.cos(rad));
+      line.setAttribute("y2", CY + outerR * Math.sin(rad));
+      line.setAttribute("stroke", "#525252");
+      line.setAttribute("stroke-width", isMajor ? "2" : "1.1");
+      line.dataset.deg = deg;
+      ticksGroup.appendChild(line);
+      tickElements.push(line);
+    }
+
+    // 2. Generate cardinal letters and degree labels
+    const cardinalMap = { 0: "N", 90: "E", 180: "S", 270: "W" };
+    for (let deg = 0; deg < 360; deg += 30) {
+      const rad = (deg - 90) * Math.PI / 180;
+      const isCardinal = cardinalMap.hasOwnProperty(deg);
+      const r = 123;
+      const x = CX + r * Math.cos(rad);
+      const y = CY + r * Math.sin(rad);
+
+      const text = document.createElementNS(svgNS, "text");
+      text.setAttribute("x", x);
+      text.setAttribute("y", y);
+      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("dominant-baseline", "central");
+      text.setAttribute("fill", deg === 0 ? "#e55b52" : isCardinal ? "#ffffff" : "#9ca3af");
+      text.setAttribute("font-size", isCardinal ? "22" : "14");
+      text.setAttribute("font-weight", isCardinal ? "500" : "400");
+      text.textContent = isCardinal ? cardinalMap[deg] : deg;
+
+      if (!isCardinal) {
+        text.setAttribute("transform", `rotate(${deg} ${x} ${y})`);
+      }
+      labelsGroup.appendChild(text);
+
+      // Small red triangle pointing to N
+      if (deg === 0) {
+        const tri = document.createElementNS(svgNS, "polygon");
+        tri.setAttribute("points", `${CX},${CY - 102} ${CX - 6},${CY - 89} ${CX + 6},${CY - 89}`);
+        tri.setAttribute("fill", "#e55b52");
+        labelsGroup.appendChild(tri);
+      }
+    }
+
+    function getCardinal(angle) {
+      const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      return dirs[Math.round(angle / 45) % 8];
+    }
+
+    // Highlight red arc between 0 (North) and current heading
+    function updateTicksColor(heading) {
+      const h = ((heading % 360) + 360) % 360;
+      for (const line of tickElements) {
+        const d = Number(line.dataset.deg);
+        let inArc = false;
+        if (h <= 180) {
+          inArc = d >= 0 && d <= h;
+        } else {
+          inArc = d >= h && d <= 360;
+        }
+        line.setAttribute("stroke", inArc ? "#e55b52" : "#525252");
+      }
+    }
+
+    let currentHeading = 0;
+
+    function applyHeading(heading) {
+      currentHeading = ((heading % 360) + 360) % 360;
+      const rounded = Math.round(currentHeading) % 360;
+      dirLetter.textContent = getCardinal(rounded);
+      degNum.textContent = rounded;
+      rotatingDial.style.transform = `rotate(${-currentHeading}deg)`;
+      updateTicksColor(currentHeading);
+    }
+
+    function handleOrientation(event) {
+      let heading = null;
+      if (typeof event.webkitCompassHeading === "number") {
+        heading = event.webkitCompassHeading;
+      } else if (event.alpha !== null) {
+        heading = (360 - event.alpha) % 360;
+      }
+      if (heading !== null) {
+        applyHeading(heading);
+        startBtn.classList.add("hidden");
+      }
+
+      // Update Level bubble
+      if (event.beta !== null && event.gamma !== null) {
+        const maxTilt = 30;
+        const gx = Math.max(-maxTilt, Math.min(maxTilt, event.gamma));
+        const gy = Math.max(-maxTilt, Math.min(maxTilt, event.beta));
+        const px = (gx / maxTilt) * 95;
+        const py = (gy / maxTilt) * 95;
+        levelBubble.style.transform = `translate(${px}px, ${py}px)`;
+
+        const totalTilt = Math.round(Math.hypot(event.beta, event.gamma));
+        levelReadout.textContent = `${totalTilt}°`;
+        levelBubble.classList.toggle("flat", totalTilt <= 2);
+      }
+    }
+
+    function fetchLocation() {
+      if (!navigator.geolocation) {
+        locText.textContent = "Geolocation not supported";
+        return;
+      }
+      locText.textContent = "Fetching location...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude, altitude } = pos.coords;
+          latVal.textContent = `${latitude.toFixed(4)}°`;
+          lonVal.textContent = `${longitude.toFixed(4)}°`;
+          altVal.textContent = altitude !== null ? `${Math.round(altitude)} m` : "--";
+          locText.textContent = "GPS location active";
+        },
+        () => {
+          locText.textContent = "Current location unavailable";
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    async function startSensors() {
+      if (
+        typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function"
+      ) {
+        try {
+          const res = await DeviceOrientationEvent.requestPermission();
+          if (res !== "granted") {
+            locText.textContent = "Sensor permission denied";
+            return;
+          }
+        } catch {
+          locText.textContent = "Sensor permission error";
+          return;
+        }
+      }
+
+      if ("ondeviceorientationabsolute" in window) {
+        window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+      } else if ("ondeviceorientation" in window) {
+        window.addEventListener("deviceorientation", handleOrientation, true);
+      } else {
+        locText.textContent = "Orientation sensor unavailable";
+      }
+
+      fetchLocation();
+      startBtn.classList.add("hidden");
+    }
+
+    // Tabs switching
+    const tabCompass = document.getElementById("tab-compass");
+    const tabLevel = document.getElementById("tab-level");
+    const viewCompass = document.getElementById("view-compass");
+    const viewLevel = document.getElementById("view-level");
+
+    tabCompass.addEventListener("click", () => {
+      tabCompass.classList.add("active");
+      tabLevel.classList.remove("active");
+      viewCompass.classList.add("active");
+      viewLevel.classList.remove("active");
+    });
+
+    tabLevel.addEventListener("click", () => {
+      tabLevel.classList.add("active");
+      tabCompass.classList.remove("active");
+      viewLevel.classList.add("active");
+      viewCompass.classList.remove("active");
+    });
+
+    startBtn.addEventListener("click", startSensors);
+    document.getElementById("centerHub").addEventListener("click", startSensors);
+    document.getElementById("calibBtn").addEventListener("click", startSensors);
+    locBar.addEventListener("click", fetchLocation);
+
+    // Demo initial state (matching screenshot look)
+    applyHeading(0);
+  </script>
+</body>
+</html>
